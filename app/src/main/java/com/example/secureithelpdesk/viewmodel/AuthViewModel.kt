@@ -23,6 +23,12 @@ class AuthViewModel(
     var currentUser: AppUser? by mutableStateOf(null)
         private set
 
+    var technicians: List<AppUser> by mutableStateOf(emptyList())
+        private set
+
+    var isLoadingTechnicians: Boolean by mutableStateOf(false)
+        private set
+
     fun register(
         email: String,
         password: String,
@@ -80,5 +86,20 @@ class AuthViewModel(
     fun logout() {
         repository.logout()
         currentUser = null
+    }
+
+    fun loadTechnicians() {
+        viewModelScope.launch {
+            isLoadingTechnicians = true
+
+            try {
+                technicians = repository.getTechnicians()
+            } catch (e: Exception) {
+                errorMessage = e.localizedMessage
+                    ?: "Could not retrieve technicians"
+            } finally {
+                isLoadingTechnicians = false
+            }
+        }
     }
 }

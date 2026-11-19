@@ -1,4 +1,3 @@
-
 package com.example.secureithelpdesk.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -23,12 +23,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.secureithelpdesk.data.AppUser
 import com.example.secureithelpdesk.data.HelpdeskTicket
 
 @Composable
 fun AdminDashboardScreen(
     tickets: List<HelpdeskTicket>,
+    technicians: List<AppUser>,
     onUpdateStatus: (String, String, String) -> Unit,
+    onAssignTechnician: (String, String) -> Unit,
     onLogout: () -> Unit
 ) {
     Column(
@@ -72,6 +75,9 @@ fun AdminDashboardScreen(
                     var notes by remember(ticket.id) {
                         mutableStateOf(ticket.resolutionNotes)
                     }
+                    var showTechnicianDialog by remember(ticket.id) {
+                        mutableStateOf(false)
+                    }
 
                     Card(
                         modifier = Modifier.fillMaxWidth()
@@ -83,24 +89,33 @@ fun AdminDashboardScreen(
                                 text = ticket.title,
                                 style = MaterialTheme.typography.titleLarge
                             )
-
                             Spacer(modifier = Modifier.height(8.dp))
-
                             Text("Ticket ID: ${ticket.id}")
                             Text("Submitted by: ${ticket.userId}")
                             Text("Category: ${ticket.category}")
-
                             Text(
                                 text = "Status: ${ticket.status}",
                                 style = MaterialTheme.typography.titleSmall
                             )
-
                             Spacer(modifier = Modifier.height(8.dp))
-
                             Text(ticket.description)
-
                             Spacer(modifier = Modifier.height(12.dp))
-
+                            if (ticket.assignedTechnicianId == null) {
+                                Button(
+                                    onClick = {
+                                        showTechnicianDialog = true
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Assign Technician")
+                                }
+                            } else {
+                                Text(
+                                    text = "Assigned Technician: ${ticket.assignedTechnicianName}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
                             OutlinedTextField(
                                 value = notes,
                                 onValueChange = { notes = it },
@@ -109,9 +124,7 @@ fun AdminDashboardScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             )
-
                             Spacer(modifier = Modifier.height(12.dp))
-
                             Button(
                                 onClick = {
                                     onUpdateStatus(
@@ -124,9 +137,7 @@ fun AdminDashboardScreen(
                             ) {
                                 Text("Mark In Progress")
                             }
-
                             Spacer(modifier = Modifier.height(6.dp))
-
                             Button(
                                 onClick = {
                                     onUpdateStatus(
@@ -139,9 +150,7 @@ fun AdminDashboardScreen(
                             ) {
                                 Text("Mark Resolved")
                             }
-
                             Spacer(modifier = Modifier.height(6.dp))
-
                             TextButton(
                                 onClick = {
                                     onUpdateStatus(
@@ -156,6 +165,47 @@ fun AdminDashboardScreen(
                             }
                         }
                     }
+                    if (showTechnicianDialog) {
+                        AlertDialog(
+                            onDismissRequest = {
+                                showTechnicianDialog = false
+                            },
+                            title = {
+                                Text("Select a Technician")
+                            },
+                            text = {
+                                Column {
+                                    if (technicians.isEmpty()) {
+                                        Text("No technicians found.")
+                                    } else {
+                                        technicians.forEach { technician ->
+                                            TextButton(
+                                                onClick = {
+                                                    onAssignTechnician(
+                                                        ticket.id,
+                                                        technician.uid
+                                                    )
+                                                    showTechnicianDialog = false
+                                                }
+                                            ) {
+                                                Text(technician.email)
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        showTechnicianDialog = false
+                                    }
+                                ) {
+                                    Text("Close")
+                                }
+                            }
+                        )
+                    }
+
                 }
             }
         }

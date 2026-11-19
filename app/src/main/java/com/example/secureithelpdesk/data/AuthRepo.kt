@@ -46,6 +46,10 @@ class AuthRepository(
         return userRepository.getUser(uid)
     }
 
+    suspend fun getTechnicians(): List<AppUser> {
+        return userRepository.getTechnicians()
+    }
+
     fun logout() {
         auth.signOut()
     }

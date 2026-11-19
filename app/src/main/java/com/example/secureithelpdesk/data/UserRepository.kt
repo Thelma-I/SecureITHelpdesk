@@ -24,4 +24,14 @@ class UserRepository(
             .await()
             .toObject(AppUser::class.java)
     }
+
+
+    suspend fun getTechnicians(): List<AppUser> {
+        return usersCollection
+            .whereEqualTo("role", "TECHNICIAN")
+            .get()
+            .await()
+            .toObjects(AppUser::class.java)
+    }
+
 }

@@ -167,6 +167,7 @@ fun AppNavigation(
                 ticketViewModel.refreshAllTickets { error ->
                     // Error handling will be added later.
                 }
+                authViewModel.loadTechnicians()
             }
             val allTickets by ticketViewModel
                 .getAllTickets()
@@ -186,6 +187,13 @@ fun AppNavigation(
                         }
                     )
                 },
+                technicians = authViewModel.technicians,
+                onAssignTechnician = { ticketId, technicianId ->
+                    ticketViewModel.assignTicket(
+                        ticketId = ticketId,
+                        technicianId = technicianId
+                    )
+                },
                 onLogout = {
                     authViewModel.logout()
                     navController.navigate(AppRoutes.LOGIN) {
@@ -194,6 +202,7 @@ fun AppNavigation(
                         }
                     }
                 }
+
             )
         }
 
