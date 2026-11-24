@@ -20,11 +20,12 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun RegisterScreen(
-    onRegister: (String, String) -> Unit,
+    onRegister: (String, String, String) -> Unit,
     onLoginClick: () -> Unit,
     isLoading: Boolean = false,
     errorMessage: String? = null
 ) {
+    var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
@@ -40,6 +41,18 @@ fun RegisterScreen(
         )
 
         Spacer(modifier = Modifier.height(20.dp))
+
+        OutlinedTextField(
+            value = username,
+            onValueChange = { username = it },
+            label = { Text("Username") },
+            placeholder = { Text("e.g. john_doe") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            enabled = !isLoading
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
             value = email,
@@ -75,10 +88,15 @@ fun RegisterScreen(
 
         Button(
             onClick = {
-                onRegister(email.trim(), password)
+                onRegister(
+                    username.trim(),
+                    email.trim(),
+                    password
+                )
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading &&
+                    username.isNotBlank() &&
                     email.isNotBlank() &&
                     password.isNotBlank()
         ) {
