@@ -11,6 +11,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.secureithelpdesk.data.HelpdeskTicket
 import com.example.secureithelpdesk.screens.AdminDashboardScreen
 import com.example.secureithelpdesk.screens.AssignedTicketsScreen
+import com.example.secureithelpdesk.screens.AuditLogsScreen
 import com.example.secureithelpdesk.screens.AvailableTicketsScreen
 import com.example.secureithelpdesk.screens.auth.LoginScreen
 import com.example.secureithelpdesk.screens.auth.RegisterScreen
@@ -18,6 +19,7 @@ import com.example.secureithelpdesk.screens.CreateTicketScreen
 import com.example.secureithelpdesk.screens.HomeScreen
 import com.example.secureithelpdesk.screens.MyTicketsScreen
 import com.example.secureithelpdesk.screens.TechnicianDashboardScreen
+import com.example.secureithelpdesk.viewmodel.AuditLogViewModel
 import com.example.secureithelpdesk.viewmodel.AuthViewModel
 import com.example.secureithelpdesk.viewmodel.TicketViewModel
 
@@ -27,6 +29,7 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
     val authViewModel: AuthViewModel = viewModel()
+    val auditLogViewModel: AuditLogViewModel = viewModel()
     NavHost(
         navController = navController,
         startDestination = AppRoutes.LOGIN
@@ -194,6 +197,9 @@ fun AppNavigation(
                         technicianId = technicianId
                     )
                 },
+                onViewAuditLogs = {
+                    navController.navigate(AppRoutes.AUDIT_LOGS)
+                },
                 onLogout = {
                     authViewModel.logout()
                     navController.navigate(AppRoutes.LOGIN) {
@@ -282,5 +288,25 @@ fun AppNavigation(
                 )
             }
         }
+
+        composable(AppRoutes.AUDIT_LOGS) {
+
+            LaunchedEffect(Unit) {
+                auditLogViewModel.loadAuditLogs()
+            }
+
+            AuditLogsScreen(
+                auditLogs = auditLogViewModel.auditLogs,
+                isLoading = auditLogViewModel.isLoading,
+                errorMessage = auditLogViewModel.errorMessage,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onRefresh = {
+                    auditLogViewModel.loadAuditLogs()
+                }
+            )
+        }
+
     }
 }

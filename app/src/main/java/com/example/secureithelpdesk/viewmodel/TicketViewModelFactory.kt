@@ -2,7 +2,7 @@ package com.example.secureithelpdesk.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.example.secureithelpdesk.data.TicketRepo
+import com.example.secureithelpdesk.data.repository.TicketRepo
 
 class TicketViewModelFactory(
     private val repository: TicketRepo

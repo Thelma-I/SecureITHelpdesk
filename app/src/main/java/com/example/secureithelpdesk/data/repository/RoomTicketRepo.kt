@@ -1,5 +1,7 @@
-package com.example.secureithelpdesk.data
+package com.example.secureithelpdesk.data.repository
 
+import com.example.secureithelpdesk.data.HelpdeskTicket
+import com.example.secureithelpdesk.data.TicketDao
 import kotlinx.coroutines.flow.Flow
 
 class RoomTicketRepo(

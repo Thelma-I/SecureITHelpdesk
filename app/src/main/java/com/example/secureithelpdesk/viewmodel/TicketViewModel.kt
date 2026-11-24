@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.secureithelpdesk.data.HelpdeskTicket
-import com.example.secureithelpdesk.data.TicketRepo
+import com.example.secureithelpdesk.data.repository.TicketRepo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 

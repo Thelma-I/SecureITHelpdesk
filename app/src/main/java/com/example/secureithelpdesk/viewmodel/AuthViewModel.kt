@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.secureithelpdesk.data.AuthRepository
+import com.example.secureithelpdesk.data.repository.AuthRepository
 import com.example.secureithelpdesk.data.AppUser
 import kotlinx.coroutines.launch
 

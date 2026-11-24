@@ -1,11 +1,17 @@
-package com.example.secureithelpdesk.data
+package com.example.secureithelpdesk.data.repository
+
+import com.example.secureithelpdesk.data.AppUser
+import com.example.secureithelpdesk.data.AuditLog
+import com.example.secureithelpdesk.data.HelpdeskTicket
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 
 class TicketRepo(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
-    private val localRepository: RoomTicketRepo
+    private val localRepository: RoomTicketRepo,
+    private val auditLogRepository: AuditLogRepository = AuditLogRepository(),
+    private val authRepository: AuthRepository = AuthRepository()
 ) {
     suspend fun createTicket(ticket: HelpdeskTicket) {
         val document = firestore.collection("tickets").document()
@@ -17,6 +23,12 @@ class TicketRepo(
 
         document.set(newTicket).await()
         localRepository.saveTicket(newTicket)
+        recordAudit(
+            action = "TICKET_CREATED",
+            ticketId = newTicket.id,
+            description = "A new support ticket was created.",
+            newStatus = "Open"
+        )
     }
 
     fun getMyTickets(userId: String): Flow<List<HelpdeskTicket>> {
@@ -63,6 +75,11 @@ class TicketRepo(
         val document = firestore.collection("tickets")
             .document(ticketId)
 
+        val previousTicket = document.get()
+            .await()
+            .toObject(HelpdeskTicket::class.java)
+            ?: throw Exception("Ticket not found.")
+
         // Update Firestore first.
         document.update(
             mapOf(
@@ -79,6 +96,14 @@ class TicketRepo(
 
         // Update the local Room cache.
         localRepository.saveTicket(updatedTicket)
+
+        recordAudit(
+            action = "TICKET_STATUS_CHANGED",
+            ticketId = ticketId,
+            description = "Administrator changed the ticket status.",
+            previousStatus = previousTicket.status,
+            newStatus = status
+        )
     }
 
 
@@ -88,6 +113,11 @@ class TicketRepo(
         resolutionNotes: String
     ) {
         val document = firestore.collection("tickets").document(ticketId)
+
+        val previousTicket = document.get()
+            .await()
+            .toObject(HelpdeskTicket::class.java)
+            ?: throw Exception("Ticket not found.")
 
         val updates = mutableMapOf<String, Any>(
             "status" to status,
@@ -106,6 +136,22 @@ class TicketRepo(
             ?: throw Exception("Updated ticket could not be retrieved.")
 
         localRepository.saveTicket(updatedTicket)
+
+        recordAudit(
+            action = if (status == "Resolved") {
+                "TICKET_RESOLVED"
+            } else {
+                "TICKET_STATUS_CHANGED"
+            },
+            ticketId = ticketId,
+            description = if (status == "Resolved") {
+                "Technician resolved the support ticket."
+            } else {
+                "Technician updated the ticket status."
+            },
+            previousStatus = previousTicket.status,
+            newStatus = status
+        )
     }
 
 
@@ -113,7 +159,6 @@ class TicketRepo(
         ticketId: String,
         technicianId: String
     ) {
-        // Retrieve the technician's profile.
         val technicianSnapshot = firestore.collection("users")
             .document(technicianId)
             .get()
@@ -122,14 +167,17 @@ class TicketRepo(
         val technician = technicianSnapshot.toObject(AppUser::class.java)
             ?: throw Exception("Technician profile not found.")
 
-        // Verify that the selected account is a technician.
         if (technician.role != "TECHNICIAN") {
             throw Exception("Selected user is not a technician.")
         }
 
-        // Assign the ticket in Firestore.
         val document = firestore.collection("tickets")
             .document(ticketId)
+
+        val ticket = document.get()
+            .await()
+            .toObject(HelpdeskTicket::class.java)
+            ?: throw Exception("Ticket not found.")
 
         document.update(
             mapOf(
@@ -138,13 +186,18 @@ class TicketRepo(
             )
         ).await()
 
-        // Retrieve and update the local Room cache.
         val updatedTicket = document.get()
             .await()
             .toObject(HelpdeskTicket::class.java)
             ?: throw Exception("Updated ticket could not be retrieved.")
 
         localRepository.saveTicket(updatedTicket)
+
+        recordAudit(
+            action = "TECHNICIAN_ASSIGNED",
+            ticketId = ticketId,
+            description = "Administrator assigned the ticket to ${technician.email}."
+        )
     }
 
 
@@ -152,7 +205,6 @@ class TicketRepo(
         ticketId: String,
         technicianId: String
     ) {
-        // Retrieve the technician's profile.
         val technicianSnapshot = firestore.collection("users")
             .document(technicianId)
             .get()
@@ -165,7 +217,6 @@ class TicketRepo(
             throw Exception("Only technicians can accept tickets.")
         }
 
-        // Retrieve the ticket.
         val document = firestore.collection("tickets")
             .document(ticketId)
 
@@ -174,7 +225,14 @@ class TicketRepo(
         val ticket = ticketSnapshot.toObject(HelpdeskTicket::class.java)
             ?: throw Exception("Ticket not found.")
 
-        // Prevent accepting an already assigned ticket.
+        recordAudit(
+            action = "TICKET_ACCEPTED",
+            ticketId = ticketId,
+            description = "Technician accepted the support ticket.",
+            previousStatus = ticket.status,
+            newStatus = "In Progress"
+        )
+
         if (ticket.assignedTechnicianId != null) {
             throw Exception("This ticket has already been assigned.")
         }
@@ -183,7 +241,6 @@ class TicketRepo(
             throw Exception("Only open tickets can be accepted.")
         }
 
-        // Accept the ticket.
         document.update(
             mapOf(
                 "assignedTechnicianId" to technician.uid,
@@ -193,7 +250,6 @@ class TicketRepo(
             )
         ).await()
 
-        // Update the local Room cache.
         val updatedTicket = document.get()
             .await()
             .toObject(HelpdeskTicket::class.java)
@@ -201,4 +257,30 @@ class TicketRepo(
 
         localRepository.saveTicket(updatedTicket)
     }
+
+
+    private suspend fun recordAudit(
+        action: String,
+        ticketId: String,
+        description: String,
+        previousStatus: String? = null,
+        newStatus: String? = null
+    ) {
+        val user = authRepository.getCurrentUserProfile()
+            ?: throw Exception("Unable to identify the authenticated user.")
+
+        val auditLog = AuditLog(
+            actorId = user.uid,
+            actorEmail = user.email,
+            actorRole = user.role,
+            action = action,
+            ticketId = ticketId,
+            description = description,
+            previousStatus = previousStatus,
+            newStatus = newStatus
+        )
+
+        auditLogRepository.saveAuditLog(auditLog)
+    }
+
 }

@@ -6,8 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.secureithelpdesk.data.HelpdeskDatabase
-import com.example.secureithelpdesk.data.RoomTicketRepo
-import com.example.secureithelpdesk.data.TicketRepo
+import com.example.secureithelpdesk.data.repository.RoomTicketRepo
+import com.example.secureithelpdesk.data.repository.TicketRepo
 import com.example.secureithelpdesk.navigation.AppNavigation
 import com.example.secureithelpdesk.viewmodel.TicketViewModel
 import com.example.secureithelpdesk.viewmodel.TicketViewModelFactory

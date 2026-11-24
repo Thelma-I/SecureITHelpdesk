@@ -1,5 +1,6 @@
-package com.example.secureithelpdesk.data
+package com.example.secureithelpdesk.data.repository
 
+import com.example.secureithelpdesk.data.AppUser
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
