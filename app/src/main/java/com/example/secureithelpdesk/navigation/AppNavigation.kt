@@ -68,8 +68,9 @@ fun AppNavigation(
 
         composable(AppRoutes.REGISTER) {
             RegisterScreen(
-                onRegister = { email, password ->
+                onRegister = { username, email, password ->
                     authViewModel.register(
+                        username = username,
                         email = email,
                         password = password,
                         onSuccess = {
@@ -145,7 +146,7 @@ fun AppNavigation(
             val userId = authViewModel.currentUser?.uid
             LaunchedEffect(userId) {
                 if (userId != null) {
-                    ticketViewModel.refreshMyTickets(userId) { error ->
+                    ticketViewModel.refreshMyTickets(userId) { _ ->
                         // Refresh error handling will be added later.
                     }
                 }
@@ -167,7 +168,7 @@ fun AppNavigation(
 
         composable(AppRoutes.ADMIN_DASHBOARD) {
             LaunchedEffect(Unit) {
-                ticketViewModel.refreshAllTickets { error ->
+                ticketViewModel.refreshAllTickets { _ ->
                     // Error handling will be added later.
                 }
                 authViewModel.loadTechnicians()
@@ -185,7 +186,7 @@ fun AppNavigation(
                         onSuccess = {
                             // Room Flow updates the dashboard automatically.
                         },
-                        onError = { error ->
+                        onError = { _ ->
                             // We'll add error feedback later.
                         }
                     )

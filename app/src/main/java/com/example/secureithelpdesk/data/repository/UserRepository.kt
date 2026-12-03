@@ -1,3 +1,4 @@
+
 package com.example.secureithelpdesk.data.repository
 
 import com.example.secureithelpdesk.data.AppUser
@@ -10,12 +11,46 @@ class UserRepository(
 ) {
 
     private val usersCollection = firestore.collection("users")
+    private val usernamesCollection = firestore.collection("usernames")
 
+    // Creates a user profile and reserves their username.
     suspend fun createUser(user: AppUser) {
-        usersCollection
-            .document(user.uid)
-            .set(user)
-            .await()
+        val normalizedUsername = user.username.trim().lowercase()
+
+        // Validate username format.
+        if (!normalizedUsername.matches(Regex("^[a-z0-9_]{3,20}$"))) {
+            throw Exception(
+                "Username must contain 3–20 letters, numbers or underscores."
+            )
+        }
+
+        val userDocument = usersCollection.document(user.uid)
+        val usernameDocument =
+            usernamesCollection.document(normalizedUsername)
+
+        firestore.runTransaction { transaction ->
+
+            val existingUsername = transaction.get(usernameDocument)
+
+            if (existingUsername.exists()) {
+                throw Exception("Username is already taken.")
+            }
+
+            transaction.set(
+                userDocument,
+                user.copy(username = normalizedUsername)
+            )
+
+            transaction.set(
+                usernameDocument,
+                mapOf(
+                    "uid" to user.uid,
+                    "username" to normalizedUsername
+                )
+            )
+
+            null
+        }.await()
     }
 
     suspend fun getUser(uid: String): AppUser? {
@@ -26,7 +61,6 @@ class UserRepository(
             .toObject(AppUser::class.java)
     }
 
-
     suspend fun getTechnicians(): List<AppUser> {
         return usersCollection
             .whereEqualTo("role", "TECHNICIAN")
@@ -34,5 +68,4 @@ class UserRepository(
             .await()
             .toObjects(AppUser::class.java)
     }
-
 }

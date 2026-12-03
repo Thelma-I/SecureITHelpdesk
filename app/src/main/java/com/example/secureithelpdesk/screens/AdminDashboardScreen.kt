@@ -165,7 +165,7 @@ fun AdminDashboardScreen(
                                 }
                             } else {
                                 Text(
-                                    text = "Assigned Technician: ${ticket.assignedTechnicianName}",
+                                    text = "Assigned Technician: @${ticket.assignedTechnicianName}",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -242,7 +242,7 @@ fun AdminDashboardScreen(
                                                     showTechnicianDialog = false
                                                 }
                                             ) {
-                                                Text(technician.email)
+                                                Text("@${technician.username}")
                                             }
                                         }
                                     }

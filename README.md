@@ -111,12 +111,6 @@ Audit log creation is restricted to authenticated users, while audit log reading
 
 **Note:** Audit events are submitted by the Android application. This implementation provides application-level audit logging but does not guarantee tamper-proof records against a modified client or privileged Firebase project access. A trusted backend would be required for stronger audit integrity.
 
-## Project Status
-
-The core authentication, ticket management, administrator and technician workflows, and audit logging features have been implemented.
-
-Further improvements may include enhanced user identity management, additional audit log filtering, reporting and stronger backend-enforced security.
-
 ## Author
 
 Developed as part of an Industrial Training (SIWES) software development project.

@@ -8,6 +8,7 @@ data class HelpdeskTicket(
     @PrimaryKey
     val id: String = "",
     val userId: String = "",
+    val username: String = "",
     val title: String = "",
     val description: String = "",
     val category: String = "",

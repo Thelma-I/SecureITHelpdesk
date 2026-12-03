@@ -29,7 +29,9 @@ class AuthViewModel(
     var isLoadingTechnicians: Boolean by mutableStateOf(false)
         private set
 
+
     fun register(
+        username: String,
         email: String,
         password: String,
         onSuccess: () -> Unit
@@ -39,7 +41,7 @@ class AuthViewModel(
             errorMessage = null
 
             try {
-                repository.register(email, password)
+                repository.register(username, email, password)
 
                 currentUser = repository.getCurrentUserProfile()
 
@@ -52,6 +54,7 @@ class AuthViewModel(
             }
         }
     }
+
 
     fun login(
         email: String,

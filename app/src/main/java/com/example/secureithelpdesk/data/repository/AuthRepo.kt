@@ -9,7 +9,9 @@ class AuthRepository(
     private val userRepository: UserRepository = UserRepository()
 ) {
 
+
     suspend fun register(
+        username: String,
         email: String,
         password: String
     ) {
@@ -24,11 +26,30 @@ class AuthRepository(
         val appUser = AppUser(
             uid = firebaseUser.uid,
             email = firebaseUser.email ?: email,
+            username = username.trim().lowercase(),
             role = "USER"
         )
 
-        userRepository.createUser(appUser)
+        try {
+            userRepository.createUser(appUser)
+        } catch (e: Exception) {
+
+            // Remove the newly created Firebase account
+            // if Firestore profile creation fails.
+            try {
+                firebaseUser.delete().await()
+            } catch (_: Exception) {
+                throw Exception(
+                    "Registration failed, and account cleanup was unsuccessful. " +
+                            "Please contact support.",
+                    e
+                )
+            }
+
+            throw e
+        }
     }
+
 
     suspend fun login(
         email: String,

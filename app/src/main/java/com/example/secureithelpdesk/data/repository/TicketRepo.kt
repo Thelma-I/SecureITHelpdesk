@@ -14,15 +14,29 @@ class TicketRepo(
     private val authRepository: AuthRepository = AuthRepository()
 ) {
     suspend fun createTicket(ticket: HelpdeskTicket) {
+
+        // Retrieve the currently authenticated user's profile.
+        val currentUser = authRepository.getCurrentUserProfile()
+            ?: throw Exception("User profile not found. Please log in again.")
+
+        // Make sure the profile has a username.
+        if (currentUser.username.isBlank()) {
+            throw Exception("Your account does not have a username yet.")
+        }
+
         val document = firestore.collection("tickets").document()
 
         val newTicket = ticket.copy(
             id = document.id,
+            userId = currentUser.uid,
+            username = currentUser.username,
             createdAt = System.currentTimeMillis()
         )
 
         document.set(newTicket).await()
+
         localRepository.saveTicket(newTicket)
+
         recordAudit(
             action = "TICKET_CREATED",
             ticketId = newTicket.id,
@@ -174,15 +188,11 @@ class TicketRepo(
         val document = firestore.collection("tickets")
             .document(ticketId)
 
-        val ticket = document.get()
-            .await()
-            .toObject(HelpdeskTicket::class.java)
-            ?: throw Exception("Ticket not found.")
 
         document.update(
             mapOf(
                 "assignedTechnicianId" to technician.uid,
-                "assignedTechnicianName" to technician.email
+                "assignedTechnicianName" to technician.username
             )
         ).await()
 
@@ -196,7 +206,7 @@ class TicketRepo(
         recordAudit(
             action = "TECHNICIAN_ASSIGNED",
             ticketId = ticketId,
-            description = "Administrator assigned the ticket to ${technician.email}."
+            description = "Administrator assigned the ticket to @${technician.username}."
         )
     }
 
@@ -244,7 +254,7 @@ class TicketRepo(
         document.update(
             mapOf(
                 "assignedTechnicianId" to technician.uid,
-                "assignedTechnicianName" to technician.email,
+                "assignedTechnicianName" to technician.username,
                 "acceptedAt" to System.currentTimeMillis(),
                 "status" to "In Progress"
             )
