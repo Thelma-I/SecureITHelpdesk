@@ -24,8 +24,22 @@ fun AvailableTicketsScreen(
         mutableStateOf("Date")
     }
 
-    val sortedTickets = tickets.sortedByDescending {
-        it.createdAt
+    val sortedTickets = when (sortBy) {
+
+        "Status" -> tickets.sortedWith(
+            compareBy<HelpdeskTicket> {
+                when (it.status) {
+                    "Open" -> 0
+                    "In Progress" -> 1
+                    "Resolved" -> 2
+                    else -> 3
+                }
+            }.thenByDescending { it.createdAt }
+        )
+
+        else -> tickets.sortedByDescending {
+            it.createdAt
+        }
     }
 
     Column(
@@ -84,6 +98,11 @@ fun AvailableTicketsScreen(
                             )
                             Text("Category: ${ticket.category}")
                             Text("Description: ${ticket.description}")
+                            Text(
+                                text = "Submitted by: ${
+                                    if (ticket.username.isNotBlank()) "@${ticket.username}" else "Unknown user"
+                                }"
+                            )
                             Text("Status: ${ticket.status}")
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(

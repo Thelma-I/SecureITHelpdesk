@@ -18,9 +18,11 @@ import com.example.secureithelpdesk.screens.auth.RegisterScreen
 import com.example.secureithelpdesk.screens.CreateTicketScreen
 import com.example.secureithelpdesk.screens.HomeScreen
 import com.example.secureithelpdesk.screens.MyTicketsScreen
+import com.example.secureithelpdesk.screens.NotificationScreen
 import com.example.secureithelpdesk.screens.TechnicianDashboardScreen
 import com.example.secureithelpdesk.viewmodel.AuditLogViewModel
 import com.example.secureithelpdesk.viewmodel.AuthViewModel
+import com.example.secureithelpdesk.viewmodel.NotificationViewModel
 import com.example.secureithelpdesk.viewmodel.TicketViewModel
 
 @Composable
@@ -30,6 +32,7 @@ fun AppNavigation(
     val navController = rememberNavController()
     val authViewModel: AuthViewModel = viewModel()
     val auditLogViewModel: AuditLogViewModel = viewModel()
+    val notificationViewModel: NotificationViewModel = viewModel()
     NavHost(
         navController = navController,
         startDestination = AppRoutes.LOGIN
@@ -97,6 +100,9 @@ fun AppNavigation(
                 },
                 onViewTickets = {
                     navController.navigate(AppRoutes.MY_TICKETS)
+                },
+                onViewNotifications = {
+                    navController.navigate(AppRoutes.NOTIFICATIONS)
                 },
                 onLogout = {
                     authViewModel.logout()
@@ -201,6 +207,9 @@ fun AppNavigation(
                 onViewAuditLogs = {
                     navController.navigate(AppRoutes.AUDIT_LOGS)
                 },
+                onViewNotifications = {
+                    navController.navigate(AppRoutes.NOTIFICATIONS)
+                },
                 onLogout = {
                     authViewModel.logout()
                     navController.navigate(AppRoutes.LOGIN) {
@@ -213,13 +222,16 @@ fun AppNavigation(
             )
         }
 
-        composable(AppRoutes.TECHNICIAN_DASHBOARD) {
+        composable(AppRoutes.TECHNICIAN_DASHBOARD){
             TechnicianDashboardScreen(
                 onViewAvailableTickets = {
                     navController.navigate(AppRoutes.AVAILABLE_TICKETS)
                 },
                 onViewAssignedTickets = {
                     navController.navigate(AppRoutes.ASSIGNED_TICKETS)
+                },
+                onViewNotifications = {
+                    navController.navigate(AppRoutes.NOTIFICATIONS)
                 },
                 onLogout = {
                     authViewModel.logout()
@@ -307,6 +319,18 @@ fun AppNavigation(
                     auditLogViewModel.loadAuditLogs()
                 }
             )
+        }
+
+        composable(AppRoutes.NOTIFICATIONS) {
+
+            val userId = authViewModel.currentUser?.uid
+
+            if (userId != null) {
+                NotificationScreen(
+                    recipientId = userId,
+                    viewModel = notificationViewModel
+                )
+            }
         }
 
     }

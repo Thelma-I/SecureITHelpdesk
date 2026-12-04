@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 fun HomeScreen(
     onCreateTicket: () -> Unit,
     onViewTickets: () -> Unit,
+    onViewNotifications: () -> Unit,
     onLogout: () -> Unit
 ) {
     Column(
@@ -51,6 +52,14 @@ fun HomeScreen(
             Text("My Tickets")
         }
         Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = onViewNotifications,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Notifications")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         Button(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth()
@@ -60,8 +69,4 @@ fun HomeScreen(
     }
 }
 
-@Preview
-@Composable
-fun homescreenpreview(){
-    HomeScreen(onCreateTicket = {}, onLogout = {}, onViewTickets = {})
-}
+

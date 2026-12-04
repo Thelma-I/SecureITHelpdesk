@@ -2,6 +2,7 @@ package com.example.secureithelpdesk.data.repository
 
 import com.example.secureithelpdesk.data.AppUser
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.tasks.await
 
 class AuthRepository(
@@ -45,7 +46,7 @@ class AuthRepository(
                     e
                 )
             }
-
+            saveDeviceToken(firebaseUser.uid)
             throw e
         }
     }
@@ -55,10 +56,32 @@ class AuthRepository(
         email: String,
         password: String
     ) {
-        auth.signInWithEmailAndPassword(
+        val result = auth.signInWithEmailAndPassword(
             email,
             password
         ).await()
+
+        val uid = result.user?.uid
+            ?: throw Exception("Login failed.")
+
+        saveDeviceToken(uid)
+    }
+
+    private suspend fun saveDeviceToken(uid: String) {
+        try {
+            val token = FirebaseMessaging.getInstance()
+                .token
+                .await()
+
+            userRepository.saveFcmToken(uid, token)
+
+        } catch (e: Exception) {
+            android.util.Log.e(
+                "FCM_TOKEN",
+                "Could not save device token.",
+                e
+            )
+        }
     }
 
     suspend fun getCurrentUserProfile(): AppUser? {

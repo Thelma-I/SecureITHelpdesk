@@ -174,6 +174,17 @@ fun TicketCard(ticket: HelpdeskTicket) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
+                text = if (!ticket.assignedTechnicianName.isNullOrBlank()) {
+                    "Assigned Technician: @${ticket.assignedTechnicianName}"
+                } else {
+                    "Assigned Technician: Not assigned yet"
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
                 text = "Category: ${ticket.category}",
                 style = MaterialTheme.typography.bodyMedium
             )

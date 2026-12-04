@@ -53,6 +53,28 @@ class UserRepository(
         }.await()
     }
 
+    suspend fun saveFcmToken(
+        uid: String,
+        token: String
+    ) {
+        if (uid.isBlank() || token.isBlank()) {
+            throw Exception("User ID and FCM token are required.")
+        }
+
+        usersCollection
+            .document(uid)
+            .collection("fcmTokens")
+            .document(token)
+            .set(
+                mapOf(
+                    "token" to token,
+                    "platform" to "ANDROID",
+                    "updatedAt" to System.currentTimeMillis()
+                )
+            )
+            .await()
+    }
+
     suspend fun getUser(uid: String): AppUser? {
         return usersCollection
             .document(uid)

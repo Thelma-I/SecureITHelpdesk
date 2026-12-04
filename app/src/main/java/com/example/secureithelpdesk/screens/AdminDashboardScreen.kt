@@ -37,6 +37,7 @@ fun AdminDashboardScreen(
     onUpdateStatus: (String, String, String) -> Unit,
     onAssignTechnician: (String, String) -> Unit,
     onViewAuditLogs: () -> Unit,
+    onViewNotifications: () -> Unit,
     onLogout: () -> Unit
 ) {
     var sortBy by remember {
@@ -80,7 +81,14 @@ fun AdminDashboardScreen(
         ) {
             Text("View Audit Logs")
         }
+        Spacer(modifier = Modifier.height(8.dp))
 
+        Button(
+            onClick = onViewNotifications,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Notifications")
+        }
         Spacer(modifier = Modifier.height(16.dp))
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -145,7 +153,11 @@ fun AdminDashboardScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text("Ticket ID: ${ticket.id}")
-                            Text("Submitted by: ${ticket.userId}")
+                            Text(
+                                text = "Submitted by: ${
+                                    if (ticket.username.isNotBlank()) "@${ticket.username}" else "Unknown user"
+                                }"
+                            )
                             Text("Category: ${ticket.category}")
                             Text(
                                 text = "Status: ${ticket.status}",

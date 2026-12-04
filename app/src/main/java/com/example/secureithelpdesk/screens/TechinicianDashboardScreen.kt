@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 fun TechnicianDashboardScreen(
     onViewAvailableTickets: () -> Unit,
     onViewAssignedTickets: () -> Unit,
+    onViewNotifications: () -> Unit,
     onLogout: () -> Unit
 ) {
     Column(
@@ -51,6 +52,15 @@ fun TechnicianDashboardScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("My Assigned Tickets")
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = onViewNotifications,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Notifications")
         }
 
         Spacer(modifier = Modifier.height(12.dp))

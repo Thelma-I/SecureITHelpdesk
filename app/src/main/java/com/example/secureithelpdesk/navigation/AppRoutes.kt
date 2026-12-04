@@ -18,6 +18,10 @@ object AppRoutes {
     const val ASSIGNED_TICKETS = "assigned_tickets"
 
     const val ADMIN_DASHBOARD = "admin_dashboard"
+
+    const val NOTIFICATIONS = "notifications"
+
+
     const val ALL_TICKETS = "all_tickets"
     const val WORK_HISTORY = "work_history"
     const val REPORTS = "reports"

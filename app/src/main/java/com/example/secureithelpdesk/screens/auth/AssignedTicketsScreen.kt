@@ -102,6 +102,11 @@ fun AssignedTicketsScreen(
 
                             Text("Category: ${ticket.category}")
                             Text("Description: ${ticket.description}")
+                            Text(
+                                text = "Submitted by: ${
+                                    if (ticket.username.isNotBlank()) "@${ticket.username}" else "Unknown user"
+                                }"
+                            )
                             Text("Status: ${ticket.status}")
 
                             Spacer(modifier = Modifier.height(12.dp))
