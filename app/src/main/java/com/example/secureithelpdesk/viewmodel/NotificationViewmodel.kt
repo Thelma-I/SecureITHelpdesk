@@ -37,7 +37,10 @@ class NotificationViewModel(
             recipientId = recipientId,
             onUpdate = { updatedNotifications ->
                 _notifications.value = updatedNotifications
-
+                android.util.Log.d(
+                    "NOTIFICATION_DEBUG",
+                    "Updated notifications: ${updatedNotifications.map { "${it.title}: ${it.isRead}" }}"
+                )
                 _unreadCount.value = updatedNotifications.count {
                     !it.isRead
                 }

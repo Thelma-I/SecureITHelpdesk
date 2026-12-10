@@ -2,6 +2,7 @@ package com.example.secureithelpdesk.data.repository
 
 import com.example.secureithelpdesk.data.AppUser
 import com.example.secureithelpdesk.data.AuditLog
+import com.example.secureithelpdesk.data.HelpdeskNotification
 import com.example.secureithelpdesk.data.HelpdeskTicket
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
@@ -11,19 +12,21 @@ class TicketRepo(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
     private val localRepository: RoomTicketRepo,
     private val auditLogRepository: AuditLogRepository = AuditLogRepository(),
-    private val authRepository: AuthRepository = AuthRepository()
+    private val authRepository: AuthRepository = AuthRepository(),
+    private val userRepository: UserRepository = UserRepository(),
+    private val notificationRepository: NotificationRepository = NotificationRepository()
 ) {
+
     suspend fun createTicket(ticket: HelpdeskTicket) {
 
-        // Retrieve the currently authenticated user's profile.
         val currentUser = authRepository.getCurrentUserProfile()
             ?: throw Exception("User profile not found. Please log in again.")
 
-        // Make sure the profile has a username.
         if (currentUser.username.isBlank()) {
             throw Exception("Your account does not have a username yet.")
         }
 
+        // Generate a new ticket document.
         val document = firestore.collection("tickets").document()
 
         val newTicket = ticket.copy(
@@ -33,10 +36,43 @@ class TicketRepo(
             createdAt = System.currentTimeMillis()
         )
 
-        document.set(newTicket).await()
+        // Retrieve all admin accounts.
+        val admins = userRepository.getAdmins()
 
+        // Start one batch for the ticket and its notifications.
+        val batch = firestore.batch()
+
+        // Add the ticket to the batch.
+        batch.set(document, newTicket)
+
+        // Prepare one notification for each admin.
+        admins.forEach { admin ->
+
+            val notificationId = "${newTicket.id}_${admin.uid}"
+
+            val notification = HelpdeskNotification(
+                recipientId = admin.uid,
+                title = "New Support Ticket",
+                message = "@${currentUser.username} created a new ticket: ${newTicket.title}",
+                ticketId = newTicket.id,
+                type = "TICKET_CREATED",
+                isRead = false
+            )
+
+            notificationRepository.addNotificationToBatch(
+                batch = batch,
+                notification = notification,
+                documentId = notificationId
+            )
+        }
+
+        // Commit the ticket and all admin notifications together.
+        batch.commit().await()
+
+        // Save the ticket locally.
         localRepository.saveTicket(newTicket)
 
+        // Record the audit event.
         recordAudit(
             action = "TICKET_CREATED",
             ticketId = newTicket.id,
@@ -44,6 +80,7 @@ class TicketRepo(
             newStatus = "Open"
         )
     }
+
 
     fun getMyTickets(userId: String): Flow<List<HelpdeskTicket>> {
         return localRepository.getMyTickets(userId)

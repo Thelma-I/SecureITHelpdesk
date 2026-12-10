@@ -1,5 +1,7 @@
 package com.example.secureithelpdesk.data
 
+import com.google.firebase.firestore.PropertyName
+
 data class HelpdeskNotification(
     val id: String = "",
     val recipientId: String = "",
@@ -7,6 +9,8 @@ data class HelpdeskNotification(
     val message: String = "",
     val ticketId: String = "",
     val type: String = "",
-    val isRead: Boolean = false,
+    @get:PropertyName("isRead")
+    @set:PropertyName("isRead")
+    var isRead: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )

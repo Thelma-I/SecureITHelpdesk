@@ -14,6 +14,22 @@ class NotificationRepository(
     private val notificationsCollection =
         firestore.collection("notifications")
 
+    fun addNotificationToBatch(
+        batch: com.google.firebase.firestore.WriteBatch,
+        notification: HelpdeskNotification,
+        documentId: String
+    ) {
+        val newNotification = notification.copy(
+            id = documentId,
+            createdAt = System.currentTimeMillis()
+        )
+
+        batch.set(
+            notificationsCollection.document(documentId),
+            newNotification
+        )
+    }
+
     suspend fun saveNotification(
         notification: HelpdeskNotification
     ) {

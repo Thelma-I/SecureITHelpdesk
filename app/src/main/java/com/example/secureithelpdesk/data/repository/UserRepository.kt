@@ -83,6 +83,23 @@ class UserRepository(
             .toObject(AppUser::class.java)
     }
 
+    suspend fun getAdmins(): List<AppUser> {
+        return firestore.collection("adminDirectory")
+            .get()
+            .await()
+            .documents
+            .mapNotNull { document ->
+                val uid = document.getString("uid") ?: return@mapNotNull null
+                val username = document.getString("username") ?: return@mapNotNull null
+
+                AppUser(
+                    uid = uid,
+                    username = username,
+                    role = "ADMIN"
+                )
+            }
+    }
+
     suspend fun getTechnicians(): List<AppUser> {
         return usersCollection
             .whereEqualTo("role", "TECHNICIAN")
