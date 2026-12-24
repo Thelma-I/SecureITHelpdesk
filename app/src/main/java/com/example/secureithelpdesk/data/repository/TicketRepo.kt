@@ -206,10 +206,12 @@ class TicketRepo(
     }
 
 
+
     suspend fun assignTicket(
         ticketId: String,
         technicianId: String
     ) {
+        // Get the technician's profile.
         val technicianSnapshot = firestore.collection("users")
             .document(technicianId)
             .get()
@@ -222,30 +224,80 @@ class TicketRepo(
             throw Exception("Selected user is not a technician.")
         }
 
+        // Get the existing ticket before updating it.
         val document = firestore.collection("tickets")
             .document(ticketId)
 
+        val existingTicket = document.get()
+            .await()
+            .toObject(HelpdeskTicket::class.java)
+            ?: throw Exception("Ticket not found.")
 
-        document.update(
+        // Prepare the updated ticket.
+        val updatedTicket = existingTicket.copy(
+            assignedTechnicianId = technician.uid,
+            assignedTechnicianName = technician.username
+        )
+
+        // Start one atomic batch.
+        val batch = firestore.batch()
+
+        // Update the ticket.
+        batch.update(
+            document,
             mapOf(
                 "assignedTechnicianId" to technician.uid,
                 "assignedTechnicianName" to technician.username
             )
-        ).await()
+        )
 
-        val updatedTicket = document.get()
-            .await()
-            .toObject(HelpdeskTicket::class.java)
-            ?: throw Exception("Updated ticket could not be retrieved.")
+        // Prepare the technician's notification.
+        val technicianNotification = HelpdeskNotification(
+            recipientId = technician.uid,
+            title = "New Ticket Assigned",
+            message = "You have been assigned a new ticket: ${existingTicket.title}.",
+            ticketId = ticketId,
+            type = "TICKET_ASSIGNED",
+            isRead = false
+        )
 
+        // Prepare the user's notification.
+        val userNotification = HelpdeskNotification(
+            recipientId = existingTicket.userId,
+            title = "Ticket Assigned",
+            message = "Your ticket has been assigned to @${technician.username}.",
+            ticketId = ticketId,
+            type = "TICKET_ASSIGNED",
+            isRead = false
+        )
+
+        // Add both notifications to the same batch.
+        notificationRepository.addNotificationToBatch(
+            batch = batch,
+            notification = technicianNotification,
+            documentId = firestore.collection("notifications").document().id
+        )
+
+        notificationRepository.addNotificationToBatch(
+            batch = batch,
+            notification = userNotification,
+            documentId = firestore.collection("notifications").document().id
+        )
+
+        // Commit the ticket update and both notifications together.
+        batch.commit().await()
+
+        // Update the local database.
         localRepository.saveTicket(updatedTicket)
 
+        // Record the audit event.
         recordAudit(
             action = "TECHNICIAN_ASSIGNED",
             ticketId = ticketId,
             description = "Administrator assigned the ticket to @${technician.username}."
         )
     }
+
 
 
     suspend fun acceptTicket(
